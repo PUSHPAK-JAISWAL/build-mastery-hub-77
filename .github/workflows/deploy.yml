@@ -3,7 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches:
-      - main # Change to 'master' if your main branch is called master
+      - main # Change to 'master' or 'dev' depending on your default branch
 
 permissions:
   contents: read
@@ -27,11 +27,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
+          node-version: 22
 
+      # Uses npm install so it works with or without package-lock.json
       - name: Install Dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build Project
         run: npm run build
@@ -39,10 +39,10 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      # If dist/client does not exist on your build, change path to './dist'
       - name: Upload Build Artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          # Lovable / TanStack builds output to dist/client
           path: './dist/client'
 
       - name: Deploy to GitHub Pages
