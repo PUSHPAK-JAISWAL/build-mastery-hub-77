@@ -3,7 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches:
-      - main # Change to 'master' or 'dev' depending on your default branch
+      - main # Change to 'master' or 'dev' if that is your main branch
 
 permissions:
   contents: read
@@ -29,12 +29,29 @@ jobs:
         with:
           node-version: 22
 
-      # Uses npm install so it works with or without package-lock.json
       - name: Install Dependencies
         run: npm install
 
       - name: Build Project
         run: npm run build
+
+      # Detects whether the build folder is ./dist/client or ./dist
+      - name: Determine Output Directory
+        id: set-dist
+        run: |
+          if [ -d "./dist/client" ]; then
+            echo "dir=./dist/client" >> $GITHUB_OUTPUT
+          else
+            echo "dir=./dist" >> $GITHUB_OUTPUT
+          fi
+
+      # Ensures client-side routing works on GitHub Pages without 404 errors
+      - name: Create 404.html Fallback for SPA Routing
+        run: |
+          BUILD_DIR="${{ steps.set-dist.outputs.dir }}"
+          if [ -f "$BUILD_DIR/index.html" ]; then
+            cp "$BUILD_DIR/index.html" "$BUILD_DIR/404.html"
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -42,8 +59,7 @@ jobs:
       - name: Upload Build Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Lovable / TanStack builds output to dist/client
-          path: './dist/client'
+          path: ${{ steps.set-dist.outputs.dir }}
 
       - name: Deploy to GitHub Pages
         id: deployment
