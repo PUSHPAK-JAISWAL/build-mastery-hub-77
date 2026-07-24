@@ -3,10 +3,10 @@ name: Deploy to GitHub Pages (Branch Method)
 on:
   push:
     branches:
-      - main
+      - main # Change to 'master' or 'dev' if that's your branch name
 
 permissions:
-  contents: write
+  contents: write # Required to push the build output to gh-pages branch
 
 jobs:
   build-and-deploy:
@@ -26,10 +26,20 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      # Prints directory structure to identify where index.html was outputted
-      - name: Locate Build Directory
+      # Copies index.html to 404.html inside .output/public so direct page loads don't 404
+      - name: Prepare SPA Fallback
         run: |
-          echo "=== Root contents ==="
-          ls -la
-          echo "=== Looking for build output ==="
-          find . -name "index.html" -not -path "*/node_modules/*" -not -path "*/public/*"
+          if [ -d ".output/public" ]; then
+            cp .output/public/index.html .output/public/404.html
+          elif [ -d "dist/client" ]; then
+            cp dist/client/index.html dist/client/404.html
+          elif [ -d "dist" ]; then
+            cp dist/index.html dist/404.html
+          fi
+
+      # Pushes ONLY the compiled static bundle to the gh-pages branch
+      - name: Deploy to gh-pages Branch
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: .output/public
+          branch: gh-pages
