@@ -76,13 +76,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" }
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
       { property: "og:type", content: "website" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
+      },
+      {
+        rel: "icon",
+        type: "image/png", // Or 'image/x-icon' if using a .ico file
+        href: `${import.meta.env.BASE_URL}favicon.png`, // Place your icon inside public/favicon.png
       },
     ],
   }),
