@@ -3,10 +3,10 @@ name: Deploy to GitHub Pages (Branch Method)
 on:
   push:
     branches:
-      - main # Triggers whenever you push code to main
+      - main
 
 permissions:
-  contents: write # Required to create and push to the gh-pages branch
+  contents: write
 
 jobs:
   build-and-deploy:
@@ -26,22 +26,10 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      # Detects whether Vite outputted to ./dist/client or ./dist
-      # and copies index.html to 404.html for SPA page refreshes
-      - name: Prepare Build Output Directory
-        id: prepare-build
+      # Prints directory structure to identify where index.html was outputted
+      - name: Locate Build Directory
         run: |
-          if [ -d "./dist/client" ]; then
-            TARGET_DIR="./dist/client"
-          else
-            TARGET_DIR="./dist"
-          fi
-          cp "$TARGET_DIR/index.html" "$TARGET_DIR/404.html"
-          echo "folder=$TARGET_DIR" >> $GITHUB_OUTPUT
-
-      # Pushes the compiled build folder directly to the `gh-pages` branch
-      - name: Deploy to gh-pages Branch
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: ${{ steps.prepare-build.outputs.folder }}
-          branch: gh-pages
+          echo "=== Root contents ==="
+          ls -la
+          echo "=== Looking for build output ==="
+          find . -name "index.html" -not -path "*/node_modules/*" -not -path "*/public/*"
