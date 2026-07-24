@@ -1,38 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { useState, useMemo } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   Star,
   GitFork,
   ExternalLink,
   Github,
   Code2,
-  Sparkles,
-  Zap,
-  Terminal,
-  ArrowRight,
-  Circle,
+  Mic,
+  BookOpen,
+  Layers,
+  Loader2,
+  Trophy,
 } from "lucide-react";
-import logoAsset from "@/assets/revcraft-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RevCraft — Build. Learn. Master." },
+      { title: "RevCraft — Take the Stage. Master Your Stack." },
       {
         name: "description",
         content:
-          "RevCraft is a collection of interview-focused engineering challenges. Revise modern stacks by rebuilding production-inspired projects from memory.",
+          "RevCraft: interview-focused engineering challenges. Rebuild production-inspired projects from memory and drop the mic on your next interview.",
       },
-      { property: "og:title", content: "RevCraft — Build. Learn. Master." },
+      { property: "og:title", content: "RevCraft — Take the Stage" },
       {
         property: "og:description",
         content:
-          "Master your stack, one project at a time. Backend, AI, blockchain, mobile — interview-ready challenges.",
+          "Master your stack, one project at a time. Live GitHub challenges, philosophy, and problem statements.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "RevCraft — Take the Stage" },
+      {
+        name: "twitter:description",
+        content:
+          "Interview-ready engineering challenges. Live from the RevCraft org.",
+      },
     ],
   }),
   component: Index,
@@ -79,483 +86,563 @@ async function fetchRepos(): Promise<Repo[]> {
   );
   if (!res.ok) throw new Error("Failed to load repositories");
   const data = (await res.json()) as Repo[];
-  return data.filter((r) => !r.fork).sort((a, b) => b.stargazers_count - a.stargazers_count);
+  return data
+    .filter((r) => !r.fork)
+    .sort((a, b) => b.stargazers_count - a.stargazers_count);
 }
+
+async function fetchReadme(): Promise<string> {
+  const candidates = [
+    `https://raw.githubusercontent.com/${ORG}/RevCraft/main/README.md`,
+    `https://raw.githubusercontent.com/${ORG}/RevCraft/master/README.md`,
+    `https://raw.githubusercontent.com/${ORG}/.github/main/profile/README.md`,
+  ];
+  for (const url of candidates) {
+    const r = await fetch(url);
+    if (r.ok) return r.text();
+  }
+  throw new Error("README not found");
+}
+
+type TabKey = "stage" | "loop" | "challenges" | "stack" | "readme";
+const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: "stage", label: "Stage", icon: Mic },
+  { key: "loop", label: "The Loop", icon: Trophy },
+  { key: "challenges", label: "Challenges", icon: Code2 },
+  { key: "stack", label: "Stack", icon: Layers },
+  { key: "readme", label: "Problems", icon: BookOpen },
+];
 
 function Index() {
+  const [tab, setTab] = useState<TabKey>("stage");
+
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
-      <BackgroundFX />
-      <Nav />
-      <Hero />
-      <Stats />
-      <Philosophy />
-      <ReposSection />
-      <TechStack />
-      <Footer />
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-background text-foreground md:h-[100dvh]">
+      <StageBackdrop />
+      <Header />
+      <main className="relative z-10 flex-1 min-h-0">
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={tab}
+            initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -16, filter: "blur(6px)" }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto h-full w-full max-w-7xl px-5 pb-4 pt-2 md:px-10"
+          >
+            {tab === "stage" && <StagePanel onGo={setTab} />}
+            {tab === "loop" && <LoopPanel />}
+            {tab === "challenges" && <ChallengesPanel />}
+            {tab === "stack" && <StackPanel />}
+            {tab === "readme" && <ReadmePanel />}
+          </motion.section>
+        </AnimatePresence>
+      </main>
+      <TabBar tab={tab} setTab={setTab} />
     </div>
   );
 }
 
-function BackgroundFX() {
+/* ─────────── Stage backdrop (curtain + spotlights + bulbs) ─────────── */
+
+function StageBackdrop() {
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-grid opacity-40" />
-      <div className="absolute left-1/2 top-0 h-[60rem] w-[60rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,oklch(0.55_0.24_275_/_0.25),transparent_70%)] animate-aurora" />
-      <div className="absolute bottom-0 right-0 h-[40rem] w-[40rem] translate-x-1/3 translate-y-1/3 rounded-full bg-[radial-gradient(closest-side,oklch(0.7_0.18_245_/_0.2),transparent_70%)] animate-aurora" />
-      <div className="absolute inset-0 bg-gradient-to-b from-background/0 via-background/40 to-background" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
+      {/* deep radial floor */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,oklch(0.28_0.15_25/0.55),transparent_60%)]" />
+      {/* red velvet curtain sides */}
+      <div className="absolute inset-y-0 left-0 w-[18vw] origin-top animate-curtain bg-[repeating-linear-gradient(90deg,oklch(0.22_0.14_25)_0px,oklch(0.32_0.18_25)_18px,oklch(0.18_0.12_25)_36px)] opacity-70 [mask-image:linear-gradient(90deg,black,transparent)]" />
+      <div className="absolute inset-y-0 right-0 w-[18vw] origin-top animate-curtain bg-[repeating-linear-gradient(90deg,oklch(0.18_0.12_25)_0px,oklch(0.32_0.18_25)_18px,oklch(0.22_0.14_25)_36px)] opacity-70 [mask-image:linear-gradient(270deg,black,transparent)]" />
+      {/* two spotlight cones */}
+      <div
+        className="absolute -top-40 left-[15%] h-[120vh] w-[38vw] origin-top animate-spotlight rounded-b-[50%] blur-2xl"
+        style={{
+          background:
+            "conic-gradient(from 180deg at 50% 0%, oklch(0.85 0.15 85 / 0.35), transparent 40%)",
+        }}
+      />
+      <div
+        className="absolute -top-40 right-[15%] h-[120vh] w-[38vw] origin-top animate-spotlight rounded-b-[50%] blur-2xl [animation-delay:-3s]"
+        style={{
+          background:
+            "conic-gradient(from 180deg at 50% 0%, oklch(0.65 0.24 25 / 0.35), transparent 40%)",
+        }}
+      />
+      {/* marquee bulbs top */}
+      <div className="absolute inset-x-0 top-0 flex justify-around px-4 pt-1">
+        {Array.from({ length: 28 }).map((_, i) => (
+          <span
+            key={i}
+            className="h-1.5 w-1.5 rounded-full text-[oklch(0.85_0.15_85)] animate-bulb"
+            style={{
+              backgroundColor: "currentColor",
+              animationDelay: `${(i % 6) * 0.18}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="absolute inset-0 bg-grid opacity-25" />
+      {/* film grain / vignette */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,oklch(0.05_0.02_25/0.7)_100%)]" />
     </div>
   );
 }
 
-function Nav() {
+/* ─────────── Logo (redesigned, still says RevCraft) ─────────── */
+
+function MicLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f6d97a" />
+          <stop offset="50%" stopColor="#e0b64a" />
+          <stop offset="100%" stopColor="#8a6a1e" />
+        </linearGradient>
+        <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ff4d4d" />
+          <stop offset="100%" stopColor="#8a0f1a" />
+        </linearGradient>
+        <radialGradient id="glow" cx="50%" cy="30%" r="60%">
+          <stop offset="0%" stopColor="#ffe28a" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#ffe28a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="24" r="22" fill="url(#glow)" />
+      {/* mic head */}
+      <rect x="22" y="8" width="20" height="30" rx="10" fill="url(#red)" stroke="url(#gold)" strokeWidth="1.5" />
+      {/* mic grille lines */}
+      {[13, 18, 23, 28, 33].map((y) => (
+        <line key={y} x1="24" y1={y} x2="40" y2={y} stroke="#f6d97a" strokeOpacity="0.55" strokeWidth="0.6" />
+      ))}
+      {/* U-arc */}
+      <path d="M16 30 A16 16 0 0 0 48 30" fill="none" stroke="url(#gold)" strokeWidth="2.2" strokeLinecap="round" />
+      {/* stem */}
+      <line x1="32" y1="46" x2="32" y2="56" stroke="url(#gold)" strokeWidth="2.4" strokeLinecap="round" />
+      {/* base */}
+      <ellipse cx="32" cy="58" rx="14" ry="3" fill="url(#gold)" />
+    </svg>
+  );
+}
+
+function Wordmark() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <MicLogo className="h-8 w-8 drop-shadow-[0_2px_10px_oklch(0.82_0.15_85/0.55)]" />
+      <span className="text-lg font-bold tracking-tight">
+        Rev<span className="text-gradient-brand">Craft</span>
+      </span>
+    </span>
+  );
+}
+
+/* ─────────── Header ─────────── */
+
+function Header() {
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6 }}
-      className="sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-xl"
+      transition={{ duration: 0.5 }}
+      className="relative z-20 flex items-center justify-between px-5 pt-4 md:px-10 md:pt-5"
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <a href="#top" className="flex items-center gap-2.5">
-          <img src={logoAsset.url} alt="RevCraft" className="h-9 w-9 rounded-md" />
-          <span className="text-lg font-semibold tracking-tight">
-            Rev<span className="text-gradient-brand">Craft</span>
-          </span>
-        </a>
-        <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
-          <a href="#philosophy" className="transition hover:text-foreground">Philosophy</a>
-          <a href="#challenges" className="transition hover:text-foreground">Challenges</a>
-          <a href="#stack" className="transition hover:text-foreground">Stack</a>
-        </nav>
-        <a
-          href={`https://github.com/${ORG}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-4 py-2 text-sm font-medium transition hover:border-primary/60 hover:bg-secondary"
-        >
-          <Github className="h-4 w-4" /> GitHub
-        </a>
-      </div>
+      <Wordmark />
+      <a
+        href={`https://github.com/${ORG}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.82_0.15_85/0.35)] bg-black/30 px-3.5 py-1.5 text-xs font-semibold text-gold backdrop-blur transition hover:border-[oklch(0.82_0.15_85/0.9)] hover:glow-gold sm:text-sm"
+      >
+        <Github className="h-4 w-4" /> GitHub
+      </a>
     </motion.header>
   );
 }
 
-function Hero() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
+/* ─────────── Stage panel (landing) ─────────── */
 
+function StagePanel({ onGo }: { onGo: (t: TabKey) => void }) {
   return (
-    <section id="top" ref={ref} className="relative">
+    <div className="flex h-full flex-col items-center justify-center gap-6 py-4 text-center md:gap-8">
       <motion.div
-        style={{ y, opacity }}
-        className="mx-auto flex max-w-5xl flex-col items-center px-6 pt-24 pb-32 text-center md:pt-36 md:pb-44"
+        initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
+        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 120, damping: 14 }}
+        className="relative"
       >
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="mb-8 flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
-          Interview-ready engineering challenges
-        </motion.div>
-
-        <motion.img
-          src={logoAsset.url}
-          alt="RevCraft logo"
-          initial={{ scale: 0.6, opacity: 0, rotate: -8 }}
-          animate={{ scale: 1, opacity: 1, rotate: 0 }}
-          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-6 h-28 w-28 rounded-2xl animate-float-slow"
-          style={{ filter: "drop-shadow(0 20px 40px oklch(0.55 0.24 275 / 0.5))" }}
-        />
-
-        <motion.h1
-          initial={{ y: 30, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.15 }}
-          className="text-5xl font-bold leading-[1.05] tracking-tight md:text-7xl lg:text-8xl"
-        >
-          Master your stack,
-          <br />
-          <span className="text-gradient-brand">one project at a time.</span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="mt-8 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl"
-        >
-          A collection of interview-focused engineering challenges. Revise modern
-          technologies by rebuilding production-inspired projects — from memory.
-        </motion.p>
-
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.45 }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-3"
-        >
-          <a
-            href="#challenges"
-            className="group inline-flex items-center gap-2 rounded-full bg-[image:var(--gradient-brand)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow-glow)] transition hover:scale-[1.02]"
-          >
-            Explore challenges
-            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-          </a>
-          <a
-            href={`https://github.com/${ORG}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-6 py-3 text-sm font-semibold backdrop-blur transition hover:border-primary/60"
-          >
-            <Github className="h-4 w-4" /> Star on GitHub
-          </a>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 0.8 }}
-          className="mt-12 font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground"
-        >
-          Build · Learn · Master
-        </motion.div>
+        <div className="absolute inset-0 -z-10 animate-float-slow rounded-full bg-[radial-gradient(circle,oklch(0.82_0.15_85/0.45),transparent_65%)] blur-2xl" />
+        <MicLogo className="h-32 w-32 md:h-40 md:w-40 animate-float-slow" />
       </motion.div>
-    </section>
+
+      <motion.h1
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.15, duration: 0.6 }}
+        className="max-w-4xl text-4xl font-black leading-[1.02] tracking-tight md:text-6xl lg:text-7xl"
+      >
+        Master your stack.
+        <br />
+        <span className="text-gradient-brand">Drop the mic.</span>
+      </motion.h1>
+
+      <motion.p
+        initial={{ y: 18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.28, duration: 0.6 }}
+        className="max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base"
+      >
+        Interview-focused engineering challenges. Rebuild production-inspired
+        projects from memory. Then walk on stage ready.
+      </motion.p>
+
+      <motion.div
+        initial={{ y: 18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.4, duration: 0.6 }}
+        className="flex flex-wrap items-center justify-center gap-3"
+      >
+        <button
+          onClick={() => onGo("challenges")}
+          className="group inline-flex items-center gap-2 rounded-full bg-[image:linear-gradient(135deg,oklch(0.65_0.24_25),oklch(0.5_0.22_20))] px-6 py-3 text-sm font-bold text-white glow-brand transition hover:scale-[1.03]"
+        >
+          Take the stage
+        </button>
+        <button
+          onClick={() => onGo("readme")}
+          className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.82_0.15_85/0.4)] bg-black/30 px-6 py-3 text-sm font-bold text-gold backdrop-blur transition hover:glow-gold"
+        >
+          Read the problems
+        </button>
+      </motion.div>
+
+      <MarqueeStrip />
+    </div>
   );
 }
 
-function Stats() {
-  const { data } = useQuery({ queryKey: ["repos", ORG], queryFn: fetchRepos });
-  const totalRepos = data?.length ?? 0;
-  const totalStars = data?.reduce((s, r) => s + r.stargazers_count, 0) ?? 0;
-  const langs = new Set(data?.map((r) => r.language).filter(Boolean) as string[]);
-
-  const items = [
-    { label: "Challenges", value: totalRepos || "—" },
-    { label: "Total Stars", value: totalStars || "—" },
-    { label: "Languages", value: langs.size || "—" },
-    { label: "Categories", value: 9 },
+function MarqueeStrip() {
+  const words = [
+    "LEARN",
+    "BUILD",
+    "BREAK",
+    "DEBUG",
+    "REBUILD",
+    "MASTER",
   ];
-
+  const row = [...words, ...words, ...words];
   return (
-    <section className="relative border-y border-border/40 bg-secondary/20 backdrop-blur">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-12 md:grid-cols-4">
-        {items.map((it, i) => (
+    <div className="mt-4 w-full max-w-3xl overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)]">
+      <div className="flex w-max animate-marquee gap-10 whitespace-nowrap font-mono text-xs uppercase tracking-[0.4em] text-muted-foreground">
+        {row.map((w, i) => (
+          <span key={i} className="flex items-center gap-10">
+            {w}
+            <span className="text-gold">✦</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── Loop panel ─────────── */
+
+function LoopPanel() {
+  const steps = [
+    { word: "Learn", body: "Study the tech. Read the docs. Watch the talks." },
+    { word: "Build", body: "Ship the project. From empty folder to running app." },
+    { word: "Break", body: "Push it until it fails. Load, edge cases, chaos." },
+    { word: "Debug", body: "Read stack traces. Instrument. Understand the why." },
+    { word: "Rebuild", body: "From scratch. No solution open. From memory." },
+    { word: "Master", body: "Explain it on a whiteboard. Drop the mic." },
+  ];
+  return (
+    <div className="flex h-full flex-col justify-center py-4">
+      <motion.h2
+        initial={{ y: 16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="mb-6 text-center text-3xl font-black tracking-tight md:text-5xl"
+      >
+        The Loop
+      </motion.h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {steps.map((s, i) => (
           <motion.div
-            key={it.label}
-            initial={{ y: 20, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.08, duration: 0.5 }}
-            className="text-center"
+            key={s.word}
+            initial={{ y: 30, opacity: 0, rotateX: -15 }}
+            animate={{ y: 0, opacity: 1, rotateX: 0 }}
+            transition={{ delay: i * 0.07, type: "spring", stiffness: 120, damping: 16 }}
+            whileHover={{ y: -6, scale: 1.02 }}
+            className="group relative overflow-hidden rounded-2xl border border-[oklch(0.82_0.15_85/0.25)] bg-black/40 p-5 backdrop-blur-xl"
           >
-            <div className="text-4xl font-bold tracking-tight text-gradient-brand md:text-5xl">
-              {it.value}
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.82_0.15_85/0.8)] to-transparent" />
+            <div className="mb-3 flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-[oklch(0.82_0.15_85/0.15)] font-mono text-sm font-bold text-gold">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="text-xl font-black tracking-tight">{s.word}</span>
             </div>
-            <div className="mt-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              {it.label}
-            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+            <div className="pointer-events-none absolute -bottom-16 -right-16 h-32 w-32 rounded-full bg-[oklch(0.62_0.22_25/0.25)] opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100" />
           </motion.div>
         ))}
       </div>
-    </section>
+      <p className="mt-6 text-center font-mono text-[11px] uppercase tracking-[0.35em] text-muted-foreground">
+        Rebuild without the solution. That is interview-ready.
+      </p>
+    </div>
   );
 }
 
-function Philosophy() {
-  const steps = ["Learn", "Build", "Break", "Debug", "Rebuild", "Master"];
-  return (
-    <section id="philosophy" className="relative mx-auto max-w-7xl px-6 py-32">
-      <div className="grid gap-16 md:grid-cols-2 md:items-center">
-        <div>
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-3 py-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <Zap className="h-3 w-3 text-primary" /> Philosophy
-          </div>
-          <h2 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">
-            Real confidence comes from{" "}
-            <span className="text-gradient-brand">rebuilding from memory.</span>
-          </h2>
-          <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-            Learning a technology once isn't enough. Each RevCraft challenge is a
-            standalone, production-inspired project you can complete in hours —
-            covering the concepts that show up in real engineering interviews.
-          </p>
-          <ul className="mt-8 space-y-3 text-muted-foreground">
-            {[
-              "Revise technologies before interviews",
-              "Learn architecture through practice",
-              "Strengthen debugging and problem-solving",
-              "Understand engineering trade-offs",
-            ].map((t) => (
-              <li key={t} className="flex items-start gap-3">
-                <Circle className="mt-1.5 h-2 w-2 flex-shrink-0 fill-current text-primary" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+/* ─────────── Challenges panel (repos) ─────────── */
 
-        <div className="relative">
-          <div className="absolute inset-0 -z-10 rounded-3xl bg-[image:var(--gradient-brand-soft)] blur-3xl" />
-          <div className="rounded-3xl border border-border/60 bg-card/40 p-8 backdrop-blur-xl">
-            <div className="mb-6 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-              <Terminal className="h-3.5 w-3.5" /> the loop
-            </div>
-            <div className="space-y-3">
-              {steps.map((s, i) => (
-                <motion.div
-                  key={s}
-                  initial={{ x: -20, opacity: 0 }}
-                  whileInView={{ x: 0, opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.08, duration: 0.4 }}
-                  className="flex items-center gap-4 rounded-xl border border-border/40 bg-secondary/30 px-4 py-3"
-                >
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-lg font-semibold tracking-tight">{s}</span>
-                  {i < steps.length - 1 && (
-                    <ArrowRight className="ml-auto h-4 w-4 text-primary" />
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ReposSection() {
+function ChallengesPanel() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["repos", ORG],
     queryFn: fetchRepos,
+    staleTime: 60_000,
   });
 
   return (
-    <section id="challenges" className="relative mx-auto max-w-7xl px-6 py-32">
-      <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-3 py-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <Code2 className="h-3 w-3 text-primary" /> Challenge Catalog
-          </div>
-          <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
-            Every repo. <span className="text-gradient-brand">Live from GitHub.</span>
-          </h2>
-          <p className="mt-4 max-w-xl text-muted-foreground">
-            Auto-synced from the RevCraft organization. Pick a challenge, clone
-            it, and rebuild it end-to-end.
-          </p>
-        </div>
+    <div className="flex h-full flex-col py-2">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3 px-1">
+        <h2 className="text-2xl font-black tracking-tight md:text-3xl">
+          Challenge <span className="text-gradient-brand">Catalog</span>
+        </h2>
         <a
           href={`https://github.com/orgs/${ORG}/repositories`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:underline"
         >
-          View all on GitHub <ExternalLink className="h-3.5 w-3.5" />
+          Full list <ExternalLink className="h-3 w-3" />
         </a>
       </div>
 
-      {isLoading && (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-52 animate-pulse rounded-2xl border border-border/40 bg-card/40"
-            />
-          ))}
-        </div>
-      )}
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        {isLoading && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-2xl border border-border/40 bg-card/40"
+              />
+            ))}
+          </div>
+        )}
 
-      {error && (
-        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-8 text-center">
-          <p className="text-destructive-foreground">
-            Couldn't load repositories right now. GitHub's API might be rate-limited.
-          </p>
-          <a
-            href={`https://github.com/${ORG}`}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-2 text-sm underline"
-          >
-            Browse on GitHub <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
-      )}
+        {error && (
+          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-6 text-center text-sm">
+            Couldn't load repositories. GitHub API may be rate-limited.
+          </div>
+        )}
 
-      {data && data.length === 0 && (
-        <div className="rounded-2xl border border-border/40 bg-card/40 p-12 text-center text-muted-foreground">
-          No public repositories yet. Check back soon — challenges are on the way.
-        </div>
-      )}
+        {data && data.length === 0 && (
+          <div className="rounded-2xl border border-border/40 bg-card/40 p-10 text-center text-muted-foreground">
+            No public repositories yet. Check back soon.
+          </div>
+        )}
 
-      {data && data.length > 0 && (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((repo, i) => (
-            <RepoCard key={repo.id} repo={repo} index={i} />
-          ))}
-        </div>
-      )}
-    </section>
+        {data && data.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.map((repo, i) => (
+              <RepoCard key={repo.id} repo={repo} index={i} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
 function RepoCard({ repo, index }: { repo: Repo; index: number }) {
-  const langColor = repo.language ? LANG_COLORS[repo.language] ?? "#8b8fa8" : "#8b8fa8";
+  const langColor = repo.language ? LANG_COLORS[repo.language] ?? "#c9a24c" : "#c9a24c";
   return (
     <motion.a
       href={repo.html_url}
       target="_blank"
       rel="noreferrer"
-      initial={{ y: 30, opacity: 0 }}
-      whileInView={{ y: 0, opacity: 1 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.5 }}
-      whileHover={{ y: -4 }}
-      className="group relative flex h-full flex-col rounded-2xl border border-border/50 bg-card/40 p-6 backdrop-blur-xl transition hover:border-primary/50"
+      initial={{ y: 20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.4 }}
+      whileHover={{ y: -4, scale: 1.01 }}
+      className="group relative flex h-full flex-col rounded-2xl border border-[oklch(0.32_0.05_30/0.6)] bg-black/40 p-4 backdrop-blur-xl transition hover:border-[oklch(0.82_0.15_85/0.7)]"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10 rounded-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-        <div className="absolute inset-0 rounded-2xl bg-[image:var(--gradient-brand-soft)]" />
-      </div>
-
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[image:var(--gradient-brand)] text-white shadow-[var(--shadow-glow)]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.82_0.15_85/0.6)] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[oklch(0.62_0.22_25/0.25)] text-gold">
             <Code2 className="h-4 w-4" />
-          </div>
-          <h3 className="truncate text-base font-semibold tracking-tight">
-            {repo.name}
-          </h3>
+          </span>
+          <h3 className="truncate text-sm font-bold tracking-tight">{repo.name}</h3>
         </div>
-        <ExternalLink className="h-4 w-4 flex-shrink-0 text-muted-foreground transition group-hover:text-primary" />
+        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition group-hover:text-gold" />
       </div>
-
-      <p className="mb-5 flex-1 text-sm leading-relaxed text-muted-foreground line-clamp-3">
+      <p className="mb-3 line-clamp-2 flex-1 text-xs leading-relaxed text-muted-foreground">
         {repo.description || "No description provided."}
       </p>
-
-      {repo.topics && repo.topics.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {repo.topics.slice(0, 3).map((t) => (
-            <span
-              key={t}
-              className="rounded-full border border-border/50 bg-secondary/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="flex items-center gap-4 border-t border-border/40 pt-4 text-xs text-muted-foreground">
+      <div className="mt-auto flex items-center gap-3 text-[11px] text-muted-foreground">
         {repo.language && (
-          <div className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: langColor }}
-            />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: langColor }} />
             {repo.language}
-          </div>
-        )}
-        <div className="flex items-center gap-1">
-          <Star className="h-3.5 w-3.5" />
-          {repo.stargazers_count}
-        </div>
-        <div className="flex items-center gap-1">
-          <GitFork className="h-3.5 w-3.5" />
-          {repo.forks_count}
-        </div>
-        {repo.archived && (
-          <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 text-[10px]">
-            archived
           </span>
         )}
+        <span className="inline-flex items-center gap-1">
+          <Star className="h-3 w-3" /> {repo.stargazers_count}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <GitFork className="h-3 w-3" /> {repo.forks_count}
+        </span>
       </div>
     </motion.a>
   );
 }
 
-function TechStack() {
-  const groups = [
-    { title: "Backend", items: ["Spring Boot", "NestJS", "FastAPI", "VWeb"] },
-    { title: "Frontend", items: ["React", "TypeScript", "Tailwind CSS"] },
-    { title: "Mobile", items: ["Expo (React Native)"] },
-    { title: "AI / ML", items: ["TensorFlow", "Scikit-learn", "LangChain", "LangGraph", "RAG", "Ollama"] },
-    { title: "Blockchain", items: ["Solidity"] },
-    { title: "DevOps", items: ["Docker", "Docker Compose", "GitHub Actions", "Nginx"] },
-    { title: "Databases", items: ["MySQL", "PostgreSQL", "MongoDB", "SQLite", "ChromaDB"] },
-    { title: "Distributed", items: ["Redis", "Kafka", "BullMQ"] },
-  ];
+/* ─────────── Stack panel ─────────── */
+
+const STACK = [
+  { group: "Backend", items: ["Node.js", "Express", "NestJS", "FastAPI", "Spring Boot"] },
+  { group: "AI / ML", items: ["OpenAI", "LangChain", "Vector DBs", "RAG", "Embeddings"] },
+  { group: "Blockchain", items: ["Solidity", "Hardhat", "Ethers.js", "Foundry"] },
+  { group: "Mobile", items: ["React Native", "Kotlin", "Swift", "Expo"] },
+  { group: "Databases", items: ["Postgres", "MongoDB", "Redis", "SQLite"] },
+  { group: "Distributed", items: ["Kafka", "BullMQ", "gRPC", "WebSockets"] },
+  { group: "DevOps", items: ["Docker", "Compose", "GitHub Actions", "Nginx"] },
+  { group: "Frontend", items: ["React", "Next.js", "TanStack", "Tailwind"] },
+];
+
+function StackPanel() {
   return (
-    <section id="stack" className="relative border-t border-border/40 bg-secondary/10">
-      <div className="mx-auto max-w-7xl px-6 py-32">
-        <div className="mb-14 max-w-2xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-3 py-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <Terminal className="h-3 w-3 text-primary" /> The Stack
-          </div>
-          <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
-            Everything you'll <span className="text-gradient-brand">practice.</span>
-          </h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {groups.map((g, i) => (
+    <div className="flex h-full flex-col py-2">
+      <motion.h2
+        initial={{ y: 16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="mb-4 text-2xl font-black tracking-tight md:text-3xl"
+      >
+        The <span className="text-gradient-brand">Stack</span>
+      </motion.h2>
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STACK.map((g, gi) => (
             <motion.div
-              key={g.title}
-              initial={{ y: 30, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05, duration: 0.5 }}
-              className="rounded-2xl border border-border/50 bg-card/40 p-6 backdrop-blur transition hover:border-primary/50"
+              key={g.group}
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: gi * 0.05 }}
+              whileHover={{ y: -3 }}
+              className="rounded-2xl border border-[oklch(0.32_0.05_30/0.6)] bg-black/40 p-4 backdrop-blur"
             >
-              <div className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gradient-brand">
-                {g.title}
+              <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-gold">
+                {g.group}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {g.items.map((it) => (
-                  <span
+                {g.items.map((it, i) => (
+                  <motion.span
                     key={it}
-                    className="rounded-md border border-border/40 bg-secondary/40 px-2 py-1 text-xs text-muted-foreground"
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: gi * 0.05 + i * 0.03 }}
+                    whileHover={{ scale: 1.08 }}
+                    className="rounded-full border border-[oklch(0.82_0.15_85/0.25)] bg-[oklch(0.82_0.15_85/0.08)] px-2.5 py-1 text-[11px] font-medium text-foreground/90"
                   >
                     {it}
-                  </span>
+                  </motion.span>
                 ))}
               </div>
             </motion.div>
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
-function Footer() {
+/* ─────────── README panel (fetched from RevCraft/RevCraft) ─────────── */
+
+function ReadmePanel() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["readme"],
+    queryFn: fetchReadme,
+    staleTime: 5 * 60_000,
+  });
+
+  const markdown = useMemo(() => data ?? "", [data]);
+
   return (
-    <footer className="border-t border-border/40">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 py-10 md:flex-row">
-        <div className="flex items-center gap-2.5">
-          <img src={logoAsset.url} alt="RevCraft" className="h-7 w-7 rounded-md" />
-          <span className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} RevCraft. Happy building 🚀
-          </span>
-        </div>
-        <div className="flex items-center gap-6 text-sm text-muted-foreground">
-          <a href={`https://github.com/${ORG}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-foreground">
-            <Github className="h-4 w-4" /> {ORG}
-          </a>
-          <span className="font-mono text-xs uppercase tracking-[0.3em]">
-            Build · Learn · Master
-          </span>
-        </div>
+    <div className="flex h-full flex-col py-2">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-2xl font-black tracking-tight md:text-3xl">
+          Problem <span className="text-gradient-brand">Statements</span>
+        </h2>
+        <a
+          href={`https://github.com/${ORG}/RevCraft`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs font-semibold text-gold hover:underline"
+        >
+          Source ↗
+        </a>
       </div>
-    </footer>
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[oklch(0.32_0.05_30/0.5)] bg-black/40 p-5 backdrop-blur-xl md:p-7">
+        {isLoading && (
+          <div className="flex items-center justify-center py-10 text-muted-foreground">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading README…
+          </div>
+        )}
+        {error && (
+          <p className="text-sm text-muted-foreground">
+            Couldn't load the README. Try{" "}
+            <a
+              className="text-gold underline"
+              href={`https://github.com/${ORG}/RevCraft`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
+            .
+          </p>
+        )}
+        {data && (
+          <article className="prose-stage">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+          </article>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── Bottom tab bar ─────────── */
+
+function TabBar({ tab, setTab }: { tab: TabKey; setTab: (t: TabKey) => void }) {
+  return (
+    <nav className="relative z-20 px-3 pb-4 pt-2 md:px-10 md:pb-6">
+      <div className="mx-auto flex max-w-3xl items-center justify-around gap-1 rounded-full border border-[oklch(0.82_0.15_85/0.3)] bg-black/60 p-1.5 backdrop-blur-xl">
+        {TABS.map((t) => {
+          const active = tab === t.key;
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className="relative flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[11px] font-bold uppercase tracking-wider transition sm:text-xs"
+            >
+              {active && (
+                <motion.span
+                  layoutId="tabpill"
+                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-full bg-[image:linear-gradient(135deg,oklch(0.65_0.24_25),oklch(0.5_0.22_20))] glow-brand"
+                />
+              )}
+              <Icon className={`h-3.5 w-3.5 ${active ? "text-white" : "text-gold"}`} />
+              <span className={active ? "text-white" : "text-muted-foreground"}>
+                {t.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
