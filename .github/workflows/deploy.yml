@@ -1,45 +1,43 @@
-name: Deploy to GitHub Pages (Branch Method)
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches:
-      - main # Change to 'master' or 'dev' if that's your branch name
+      - main
 
 permissions:
-  contents: write # Required to push the build output to gh-pages branch
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Build Project
+      - name: Build project
         run: npm run build
 
-      # Copies index.html to 404.html inside .output/public so direct page loads don't 404
-      - name: Prepare SPA Fallback
-        run: |
-          if [ -d ".output/public" ]; then
-            cp .output/public/index.html .output/public/404.html
-          elif [ -d "dist/client" ]; then
-            cp dist/client/index.html dist/client/404.html
-          elif [ -d "dist" ]; then
-            cp dist/index.html dist/404.html
-          fi
+      - name: Prepare SPA fallback
+        run: cp dist/index.html dist/404.html
 
-      # Pushes ONLY the compiled static bundle to the gh-pages branch
-      - name: Deploy to gh-pages Branch
+      - name: Deploy to gh-pages branch
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: .output/public
           branch: gh-pages
+          folder: dist
+          clean: true
