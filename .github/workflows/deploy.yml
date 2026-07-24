@@ -1,24 +1,15 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages (Branch Method)
 
 on:
   push:
     branches:
-      - main # Change to 'master' or 'dev' if that is your main branch
+      - main # Triggers whenever you push code to main
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: 'pages'
-  cancel-in-progress: true
+  contents: write # Required to create and push to the gh-pages branch
 
 jobs:
   build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -35,32 +26,22 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      # Detects whether the build folder is ./dist/client or ./dist
-      - name: Determine Output Directory
-        id: set-dist
+      # Detects whether Vite outputted to ./dist/client or ./dist
+      # and copies index.html to 404.html for SPA page refreshes
+      - name: Prepare Build Output Directory
+        id: prepare-build
         run: |
           if [ -d "./dist/client" ]; then
-            echo "dir=./dist/client" >> $GITHUB_OUTPUT
+            TARGET_DIR="./dist/client"
           else
-            echo "dir=./dist" >> $GITHUB_OUTPUT
+            TARGET_DIR="./dist"
           fi
+          cp "$TARGET_DIR/index.html" "$TARGET_DIR/404.html"
+          echo "folder=$TARGET_DIR" >> $GITHUB_OUTPUT
 
-      # Ensures client-side routing works on GitHub Pages without 404 errors
-      - name: Create 404.html Fallback for SPA Routing
-        run: |
-          BUILD_DIR="${{ steps.set-dist.outputs.dir }}"
-          if [ -f "$BUILD_DIR/index.html" ]; then
-            cp "$BUILD_DIR/index.html" "$BUILD_DIR/404.html"
-          fi
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Build Artifact
-        uses: actions/upload-pages-artifact@v3
+      # Pushes the compiled build folder directly to the `gh-pages` branch
+      - name: Deploy to gh-pages Branch
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          path: ${{ steps.set-dist.outputs.dir }}
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          folder: ${{ steps.prepare-build.outputs.folder }}
+          branch: gh-pages
