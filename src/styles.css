@@ -63,33 +63,33 @@
 
 :root {
   --radius: 0.625rem;
-  /* RevCraft — dark tech, blue→purple gradient */
-  --background: oklch(0.14 0.02 265);
-  --foreground: oklch(0.98 0.005 260);
-  --card: oklch(0.18 0.025 265);
-  --card-foreground: oklch(0.98 0.005 260);
-  --popover: oklch(0.18 0.025 265);
-  --popover-foreground: oklch(0.98 0.005 260);
-  --primary: oklch(0.68 0.19 260);
-  --primary-foreground: oklch(0.1 0.02 265);
-  --secondary: oklch(0.24 0.04 275);
-  --secondary-foreground: oklch(0.98 0.005 260);
-  --muted: oklch(0.22 0.03 265);
-  --muted-foreground: oklch(0.68 0.02 260);
-  --accent: oklch(0.58 0.22 290);
-  --accent-foreground: oklch(0.98 0.005 260);
+  /* RevCraft — stage: deep crimson black, red velvet, gold */
+  --background: oklch(0.13 0.02 25);
+  --foreground: oklch(0.97 0.01 85);
+  --card: oklch(0.17 0.03 25);
+  --card-foreground: oklch(0.97 0.01 85);
+  --popover: oklch(0.17 0.03 25);
+  --popover-foreground: oklch(0.97 0.01 85);
+  --primary: oklch(0.62 0.22 25);          /* stage red */
+  --primary-foreground: oklch(0.98 0.01 85);
+  --secondary: oklch(0.2 0.04 25);
+  --secondary-foreground: oklch(0.97 0.01 85);
+  --muted: oklch(0.2 0.03 25);
+  --muted-foreground: oklch(0.72 0.03 60);
+  --accent: oklch(0.82 0.14 85);           /* gold */
+  --accent-foreground: oklch(0.15 0.03 25);
   --destructive: oklch(0.6 0.24 27);
-  --destructive-foreground: oklch(0.98 0.005 260);
-  --border: oklch(0.28 0.04 265 / 60%);
-  --input: oklch(0.28 0.04 265);
-  --ring: oklch(0.68 0.19 260);
+  --destructive-foreground: oklch(0.98 0.005 60);
+  --border: oklch(0.32 0.05 30 / 55%);
+  --input: oklch(0.28 0.04 25);
+  --ring: oklch(0.82 0.14 85);
 
-  --brand-blue: oklch(0.7 0.18 245);
-  --brand-purple: oklch(0.55 0.24 295);
-  --gradient-brand: linear-gradient(135deg, oklch(0.7 0.18 245), oklch(0.55 0.24 295));
-  --gradient-brand-soft: linear-gradient(135deg, oklch(0.7 0.18 245 / 0.15), oklch(0.55 0.24 295 / 0.15));
-  --shadow-glow: 0 0 40px -8px oklch(0.6 0.22 275 / 0.55);
-  --shadow-card: 0 20px 60px -20px oklch(0.1 0.05 265 / 0.6);
+  --stage-red: oklch(0.55 0.24 25);
+  --stage-gold: oklch(0.82 0.15 85);
+  --stage-deep: oklch(0.09 0.02 25);
+  --shadow-glow: 0 0 60px -12px oklch(0.62 0.22 25 / 0.55);
+  --shadow-gold: 0 0 40px -10px oklch(0.82 0.15 85 / 0.55);
+  --shadow-card: 0 24px 60px -24px oklch(0 0 0 / 0.6);
 
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -159,7 +159,7 @@
 }
 
 @utility text-gradient-brand {
-  background: var(--gradient-brand);
+  background: linear-gradient(135deg, var(--stage-gold), oklch(0.9 0.09 90));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -167,13 +167,21 @@
 
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, oklch(0.3 0.04 265 / 0.15) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.3 0.04 265 / 0.15) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.4 0.05 25 / 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.4 0.05 25 / 0.12) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 @utility glow-brand {
   box-shadow: var(--shadow-glow);
+}
+
+@utility glow-gold {
+  box-shadow: var(--shadow-gold);
+}
+
+@utility text-gold {
+  color: var(--stage-gold);
 }
 
 @keyframes float-slow {
@@ -193,3 +201,84 @@
 @utility animate-aurora {
   animation: aurora 20s ease-in-out infinite;
 }
+
+@keyframes spotlight-sweep {
+  0%, 100% { transform: translateX(-10%) rotate(-6deg); opacity: 0.55; }
+  50% { transform: translateX(10%) rotate(6deg); opacity: 0.85; }
+}
+@utility animate-spotlight {
+  animation: spotlight-sweep 9s ease-in-out infinite;
+}
+
+@keyframes bulb-pulse {
+  0%, 100% { opacity: 0.35; box-shadow: 0 0 6px 1px currentColor; }
+  50% { opacity: 1; box-shadow: 0 0 14px 3px currentColor; }
+}
+@utility animate-bulb {
+  animation: bulb-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes curtain-sway {
+  0%, 100% { transform: skewY(0deg); }
+  50% { transform: skewY(0.6deg); }
+}
+@utility animate-curtain {
+  animation: curtain-sway 7s ease-in-out infinite;
+}
+
+@keyframes marquee-x {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@utility animate-marquee {
+  animation: marquee-x 30s linear infinite;
+}
+
+.prose-stage {
+  color: var(--color-foreground);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+.prose-stage h1, .prose-stage h2, .prose-stage h3, .prose-stage h4 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--stage-gold);
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+}
+.prose-stage h1 { font-size: 1.6rem; }
+.prose-stage h2 { font-size: 1.3rem; border-bottom: 1px solid oklch(0.82 0.15 85 / 0.25); padding-bottom: 0.3em; }
+.prose-stage h3 { font-size: 1.05rem; color: oklch(0.9 0.09 90); }
+.prose-stage p { margin: 0.6em 0; color: oklch(0.85 0.02 60); }
+.prose-stage a { color: var(--stage-gold); text-decoration: underline; text-underline-offset: 3px; }
+.prose-stage strong { color: oklch(0.95 0.05 85); }
+.prose-stage ul, .prose-stage ol { margin: 0.6em 0 0.6em 1.2em; }
+.prose-stage li { margin: 0.2em 0; }
+.prose-stage li::marker { color: var(--stage-red); }
+.prose-stage code {
+  background: oklch(0.2 0.04 25 / 0.8);
+  color: oklch(0.9 0.09 90);
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+.prose-stage pre {
+  background: oklch(0.09 0.02 25);
+  border: 1px solid oklch(0.32 0.05 30 / 0.6);
+  border-radius: 12px;
+  padding: 1em;
+  overflow-x: auto;
+}
+.prose-stage pre code { background: transparent; padding: 0; }
+.prose-stage blockquote {
+  border-left: 3px solid var(--stage-red);
+  padding-left: 1em;
+  color: oklch(0.8 0.03 60);
+  font-style: italic;
+  margin: 0.8em 0;
+}
+.prose-stage hr { border: none; border-top: 1px solid oklch(0.82 0.15 85 / 0.2); margin: 1.5em 0; }
+.prose-stage table { width: 100%; border-collapse: collapse; margin: 0.8em 0; }
+.prose-stage th, .prose-stage td { border: 1px solid oklch(0.32 0.05 30 / 0.6); padding: 0.5em 0.75em; text-align: left; }
+.prose-stage th { background: oklch(0.2 0.04 25 / 0.6); color: var(--stage-gold); }
+.prose-stage img { border-radius: 12px; margin: 0.8em 0; }
