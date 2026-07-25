@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useMemo } from "react";
@@ -16,34 +15,6 @@ import {
   Loader2,
   Trophy,
 } from "lucide-react";
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "RevCraft — Take the Stage. Master Your Stack." },
-      {
-        name: "description",
-        content:
-          "RevCraft: interview-focused engineering challenges. Rebuild production-inspired projects from memory and drop the mic on your next interview.",
-      },
-      { property: "og:title", content: "RevCraft — Take the Stage" },
-      {
-        property: "og:description",
-        content:
-          "Master your stack, one project at a time. Live GitHub challenges, philosophy, and problem statements.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "RevCraft — Take the Stage" },
-      {
-        name: "twitter:description",
-        content:
-          "Interview-ready engineering challenges. Live from the RevCraft org.",
-      },
-    ],
-  }),
-  component: Index,
-});
 
 const ORG = "RevCraft";
 
@@ -113,7 +84,7 @@ const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?
   { key: "readme", label: "Problems", icon: BookOpen },
 ];
 
-function Index() {
+export default function App() {
   const [tab, setTab] = useState<TabKey>("stage");
 
   return (
@@ -143,17 +114,12 @@ function Index() {
   );
 }
 
-/* ─────────── Stage backdrop (curtain + spotlights + bulbs) ─────────── */
-
 function StageBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
-      {/* deep radial floor */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,oklch(0.28_0.15_25/0.55),transparent_60%)]" />
-      {/* red velvet curtain sides */}
       <div className="absolute inset-y-0 left-0 w-[18vw] origin-top animate-curtain bg-[repeating-linear-gradient(90deg,oklch(0.22_0.14_25)_0px,oklch(0.32_0.18_25)_18px,oklch(0.18_0.12_25)_36px)] opacity-70 [mask-image:linear-gradient(90deg,black,transparent)]" />
       <div className="absolute inset-y-0 right-0 w-[18vw] origin-top animate-curtain bg-[repeating-linear-gradient(90deg,oklch(0.18_0.12_25)_0px,oklch(0.32_0.18_25)_18px,oklch(0.22_0.14_25)_36px)] opacity-70 [mask-image:linear-gradient(270deg,black,transparent)]" />
-      {/* two spotlight cones */}
       <div
         className="absolute -top-40 left-[15%] h-[120vh] w-[38vw] origin-top animate-spotlight rounded-b-[50%] blur-2xl"
         style={{
@@ -168,7 +134,6 @@ function StageBackdrop() {
             "conic-gradient(from 180deg at 50% 0%, oklch(0.65 0.24 25 / 0.35), transparent 40%)",
         }}
       />
-      {/* marquee bulbs top */}
       <div className="absolute inset-x-0 top-0 flex justify-around px-4 pt-1">
         {Array.from({ length: 28 }).map((_, i) => (
           <span
@@ -182,13 +147,10 @@ function StageBackdrop() {
         ))}
       </div>
       <div className="absolute inset-0 bg-grid opacity-25" />
-      {/* film grain / vignette */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,oklch(0.05_0.02_25/0.7)_100%)]" />
     </div>
   );
 }
-
-/* ─────────── Logo (redesigned, still says RevCraft) ─────────── */
 
 function MicLogo({ className = "" }: { className?: string }) {
   return (
@@ -209,17 +171,12 @@ function MicLogo({ className = "" }: { className?: string }) {
         </radialGradient>
       </defs>
       <circle cx="32" cy="24" r="22" fill="url(#glow)" />
-      {/* mic head */}
       <rect x="22" y="8" width="20" height="30" rx="10" fill="url(#red)" stroke="url(#gold)" strokeWidth="1.5" />
-      {/* mic grille lines */}
       {[13, 18, 23, 28, 33].map((y) => (
         <line key={y} x1="24" y1={y} x2="40" y2={y} stroke="#f6d97a" strokeOpacity="0.55" strokeWidth="0.6" />
       ))}
-      {/* U-arc */}
       <path d="M16 30 A16 16 0 0 0 48 30" fill="none" stroke="url(#gold)" strokeWidth="2.2" strokeLinecap="round" />
-      {/* stem */}
       <line x1="32" y1="46" x2="32" y2="56" stroke="url(#gold)" strokeWidth="2.4" strokeLinecap="round" />
-      {/* base */}
       <ellipse cx="32" cy="58" rx="14" ry="3" fill="url(#gold)" />
     </svg>
   );
@@ -235,8 +192,6 @@ function Wordmark() {
     </span>
   );
 }
-
-/* ─────────── Header ─────────── */
 
 function Header() {
   return (
@@ -258,8 +213,6 @@ function Header() {
     </motion.header>
   );
 }
-
-/* ─────────── Stage panel (landing) ─────────── */
 
 function StagePanel({ onGo }: { onGo: (t: TabKey) => void }) {
   return (
@@ -321,14 +274,7 @@ function StagePanel({ onGo }: { onGo: (t: TabKey) => void }) {
 }
 
 function MarqueeStrip() {
-  const words = [
-    "LEARN",
-    "BUILD",
-    "BREAK",
-    "DEBUG",
-    "REBUILD",
-    "MASTER",
-  ];
+  const words = ["LEARN", "BUILD", "BREAK", "DEBUG", "REBUILD", "MASTER"];
   const row = [...words, ...words, ...words];
   return (
     <div className="mt-4 w-full max-w-3xl overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)]">
@@ -343,8 +289,6 @@ function MarqueeStrip() {
     </div>
   );
 }
-
-/* ─────────── Loop panel ─────────── */
 
 function LoopPanel() {
   const steps = [
@@ -392,8 +336,6 @@ function LoopPanel() {
     </div>
   );
 }
-
-/* ─────────── Challenges panel (repos) ─────────── */
 
 function ChallengesPanel() {
   const { data, isLoading, error } = useQuery({
@@ -498,8 +440,6 @@ function RepoCard({ repo, index }: { repo: Repo; index: number }) {
   );
 }
 
-/* ─────────── Stack panel ─────────── */
-
 const STACK = [
   { group: "Backend", items: ["Node.js", "Express", "NestJS", "FastAPI", "Spring Boot"] },
   { group: "AI / ML", items: ["OpenAI", "LangChain", "Vector DBs", "RAG", "Embeddings"] },
@@ -508,7 +448,7 @@ const STACK = [
   { group: "Databases", items: ["Postgres", "MongoDB", "Redis", "SQLite"] },
   { group: "Distributed", items: ["Kafka", "BullMQ", "gRPC", "WebSockets"] },
   { group: "DevOps", items: ["Docker", "Compose", "GitHub Actions", "Nginx"] },
-  { group: "Frontend", items: ["React", "Next.js", "TanStack", "Tailwind"] },
+  { group: "Frontend", items: ["React", "Next.js", "Vite", "Tailwind"] },
 ];
 
 function StackPanel() {
@@ -556,8 +496,6 @@ function StackPanel() {
     </div>
   );
 }
-
-/* ─────────── README panel (fetched from RevCraft/RevCraft) ─────────── */
 
 function ReadmePanel() {
   const { data, isLoading, error } = useQuery({
@@ -612,8 +550,6 @@ function ReadmePanel() {
     </div>
   );
 }
-
-/* ─────────── Bottom tab bar ─────────── */
 
 function TabBar({ tab, setTab }: { tab: TabKey; setTab: (t: TabKey) => void }) {
   return (
